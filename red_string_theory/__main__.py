@@ -48,6 +48,12 @@ def main():
         help="Maximum time gap in seconds for a match (default: 0)"
     )
 
+    parser.add_argument(
+        "--coordinates",
+        action="store_true",
+        help="Include coordinates in the output"
+    )
+
     args = parser.parse_args()
 
     left_observations = load(args.left)
@@ -57,14 +63,11 @@ def main():
         left_observations,
         right_observations,
         radius_m=args.radius,
-        gap_s=args.gap
+        gap_s=args.gap,
     )
 
-    for left, right in matches_list:
-        print(f"Match found:")
-        print(f"  Left: {left}")
-        print(f"  Right: {right}")  
+    for match in matches_list:
+        print(json.dumps(match))
 
 if __name__ == "__main__":
     main()
-      

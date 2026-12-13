@@ -1,0 +1,15 @@
+{
+    "semanticSegments": [
+        {
+            "startTime": "2025-01-01T12:00:00-08:00",
+            "endTime": "2025-01-01T13:00:00-08:00",
+            "visit": {
+                "topCandidate": {
+                    "placeLocation": {
+                        "latLng": "49.28°, -123.12°"
+                    }
+                }
+            }
+        }
+    ]
+}

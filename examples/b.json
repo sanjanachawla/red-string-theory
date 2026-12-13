@@ -1,0 +1,11 @@
+[
+    {
+        "startTime": "2025-01-01T20:45:00Z",
+        "endTime": "2025-01-01T21:30:00Z",
+        "visit": {
+            "topCandidate": {
+                "placeLatLng": "geo:49.2802,-123.12"
+            }
+        }
+    }
+]
