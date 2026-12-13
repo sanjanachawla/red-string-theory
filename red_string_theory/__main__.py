@@ -1,51 +1,80 @@
-"""
-allows you to run the package independently from the command line
-"""
-
 import argparse
 import json
 
-from . import matches, parse_google
+from . import matches, encounters, parse_google
 
 
-def load(path: str) -> list:
-    """Load a JSON file and parse it into observations."""
+def load(path):
+    """Load and parse a Google Timeline export."""
 
-    with open(path, "r", encoding="utf-8-sig") as file:
-        data = json.load(file)  
+    with open(path, encoding="utf-8-sig") as file:
+        data = json.load(file)
 
     return parse_google(data)
 
 
 def main():
+
     parser = argparse.ArgumentParser(
-        description="Find all qualifying observation pairs between two people."
+        description="Find historical encounters between two people"
     )
 
     parser.add_argument(
         "left",
-        type=str,
-        help="Path to the first person's Google Timeline JSON file"
+        help="First person's location history"
     )
 
     parser.add_argument(
         "right",
-        type=str,
-        help="Path to the second person's Google Timeline JSON file"
+        help="Second person's location history"
     )
 
     parser.add_argument(
-        "--radius",
+        "--radius-m",
         type=float,
         default=50,
-        help="Maximum distance in meters for a match (default: 50)"
+        help="Local matching radius in metres"
     )
 
     parser.add_argument(
-        "--gap",
+        "--travel-radius-m",
+        type=float,
+        default=25_000,
+        help="Travel matching radius in metres"
+    )
+
+    parser.add_argument(
+        "--merge-gap-s",
+        type=float,
+        default=300,
+        help="Maximum time between consecutive matches"
+    )
+
+    parser.add_argument(
+        "--merge-radius-m",
+        type=float,
+        default=100,
+        help="Maximum distance between merged local matches"
+    )
+
+    parser.add_argument(
+        "--travel-bonus",
+        type=float,
+        default=25,
+        help="Additional points for travel encounters"
+    )
+
+    parser.add_argument(
+        "--gap-s",
         type=float,
         default=0,
-        help="Maximum time gap in seconds for a match (default: 0)"
+        help="Time tolerance for raw matches"
+    )
+
+    parser.add_argument(
+        "--raw",
+        action="store_true",
+        help="Return individual matches without merging or scoring"
     )
 
     parser.add_argument(
@@ -56,18 +85,41 @@ def main():
 
     args = parser.parse_args()
 
-    left_observations = load(args.left)
-    right_observations = load(args.right)
+    try:
+        person_a = load(args.left)
+        person_b = load(args.right)
 
-    matches_list = matches(
-        left_observations,
-        right_observations,
-        radius_m=args.radius,
-        gap_s=args.gap,
-    )
+        if args.raw:
 
-    for match in matches_list:
-        print(json.dumps(match))
+            results = matches(
+                person_a,
+                person_b,
+                radius_m=args.radius_m,
+                gap_s=args.gap_s
+            )
+
+        else:
+
+            results = encounters(
+                person_a,
+                person_b,
+                radius_m=args.radius_m,
+                travel_radius_m=args.travel_radius_m,
+                merge_gap_s=args.merge_gap_s,
+                merge_radius_m=args.merge_radius_m,
+                travel_bonus=args.travel_bonus
+            )
+
+        for result in results:
+
+            if not args.coordinates:
+                result.pop("location", None)
+
+            print(json.dumps(result, indent=4))
+
+    except (OSError, ValueError, OverflowError) as error:
+        parser.error(str(error))
+
 
 if __name__ == "__main__":
     main()
